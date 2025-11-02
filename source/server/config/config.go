@@ -1,0 +1,1 @@
+# đọc .env và cấu hình
