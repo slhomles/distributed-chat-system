@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package chat;
+
+option go_package = "distributed-chat/server/proto;proto";
+
+// Định nghĩa kiểu tin nhắn gửi/nhận
+message Message {
+  string id = 1;             // ID của tin nhắn
+  string sender_id = 2;      // Người gửi
+  string room_id = 3;        // Phòng chat
+  string content = 4;        // Nội dung
+  int64 timestamp = 5;       // Unix timestamp
+}
+
+// Request từ client → gửi tin nhắn hoặc join room
+message ChatRequest {
+  string user_id = 1;
+  string room_id = 2;
+  string content = 3;
+}
+
+// Response server → gửi về client
+message ChatResponse {
+  string user_id = 1;
+  string room_id = 2;
+  string content = 3;
+  int64 timestamp = 4;
+}
+
+// Định nghĩa service Chat với bidirectional stream
+service ChatService {
+  // Stream hai chiều: client gửi ChatRequest, server trả ChatResponse
+  rpc ChatStream(stream ChatRequest) returns (stream ChatResponse);
+}
