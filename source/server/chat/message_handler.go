@@ -1,1 +1,3 @@
-# xử lý tin nhắn gửi/nhận
+package chat
+
+// placeholder: message handler will be implemented in next commits
