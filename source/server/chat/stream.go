@@ -3,6 +3,7 @@ package chat
 import (
     "io"
     "log"
+    "context"
     pb "source/server/proto" // import proto generated file
 )
 
@@ -33,6 +34,9 @@ func (s *ChatServer) ChatStream(stream pb.ChatService_ChatStreamServer) error {
 
         // (sau commit sau: broadcast msg)
         log.Printf("📩 Received from %s: %s", clientID, msg.Content)
+
+        // 👉 Gọi broadcast nội bộ (đã được định nghĩa trong message_handler.go)
+        go s.BroadcastMessage(context.Background(), msg, clientID)
     }
 
     // Cleanup khi disconnect
