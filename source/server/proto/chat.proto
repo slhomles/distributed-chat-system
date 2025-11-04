@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package chat;
 
-option go_package = "distributed-chat/server/proto;proto";
+option go_package = "source/server/proto;proto";
 
 // Định nghĩa kiểu tin nhắn gửi/nhận
 message Message {
