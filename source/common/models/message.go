@@ -1,0 +1,1 @@
+# struct dùng chung cho client-server

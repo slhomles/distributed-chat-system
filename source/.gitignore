@@ -1,0 +1,104 @@
+# ==========================
+# Go build and dependency files
+# ==========================
+bin/
+build/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go modules
+vendor/
+go.work
+go.work.sum
+
+# ==========================
+# IDE and Editor settings
+# ==========================
+.idea/
+.vscode/
+*.swp
+*.swo
+*.bak
+*.tmp
+*.log
+
+# ==========================
+# Environment and Config
+# ==========================
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+.env.*
+!.env.example
+
+# ==========================
+# Proto and Generated files
+# ==========================
+*.pb.go
+*.pb.gw.go
+*.pb.validate.go
+*.swagger.json
+*.swagger.yaml
+
+# ==========================
+# Docker and Deploy
+# ==========================
+docker/*.log
+docker/data/
+docker/volumes/
+deployments/*.log
+deployments/tmp/
+deployments/*.pid
+
+# ==========================
+# Database / Redis / NATS
+# ==========================
+*.db
+*.sql-journal
+data/
+postgres-data/
+redis-data/
+nats-data/
+
+# ==========================
+# Test and Coverage
+# ==========================
+coverage.out
+*.coverprofile
+*.cov
+test-results/
+tmp/
+*.tmp
+
+# ==========================
+# Logs and cache
+# ==========================
+*.log
+logs/
+cache/
+dist/
+
+# ==========================
+# OS-specific files
+# ==========================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ==========================
+# Reports and Docs (optional)
+# ==========================
+*.pdf
+*.docx
+*.xlsx
+*.pptx
+docs/generated/
+report/
