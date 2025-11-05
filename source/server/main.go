@@ -7,7 +7,12 @@ import (
 
 func main() {
 	server := chat.NewChatServer()
+
+	// Đăng ký các room mà server này sẽ lắng nghe từ NATS
+	go server.SubscribeRoom("room1")
+	go server.SubscribeRoom("room2")
+
 	if err := server.Start(50052); err != nil {
-		log.Fatalf("Failed to start ChatServer: %v", err)
+		log.Fatalf("❌ Lỗi khởi động server: %v", err)
 	}
 }

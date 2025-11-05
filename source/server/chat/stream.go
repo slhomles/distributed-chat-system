@@ -1,49 +1,69 @@
 package chat
 
 import (
-    "io"
-    "log"
-    "context"
-    pb "source/server/proto" // import proto generated file
+	"io"
+	"log"
+	"source/server/broker"
+	pb "source/server/proto"
 )
 
+// ChatStream là RPC 2 chiều client ↔ server
 func (s *ChatServer) ChatStream(stream pb.ChatService_ChatStreamServer) error {
-    // Nhận yêu cầu kết nối đầu tiên để lấy thông tin user
-    req, err := stream.Recv()
-    if err != nil {
-        return err
-    }
-    clientID := req.GetUserId()
+	var currentUser string
+	var currentRoom string
 
-    // Lưu client vào map
-    s.mu.Lock()
-    s.activeClients[clientID] = stream
-    s.mu.Unlock()
-    log.Printf("✅ Client %s connected", clientID)
+	for {
+		req, err := stream.Recv()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			log.Printf("[ChatServer] ⚠️ Lỗi stream: %v", err)
+			return err
+		}
 
-    // Lắng nghe tin nhắn đến từ client
-    for {
-        msg, err := stream.Recv()
-        if err == io.EOF {
-            break // client đóng stream
-        }
-        if err != nil {
-            log.Printf("❌ Stream error for %s: %v", clientID, err)
-            break
-        }
+		currentUser = req.UserId
+		currentRoom = req.RoomId
 
-        // (sau commit sau: broadcast msg)
-        log.Printf("📩 Received from %s: %s", clientID, msg.Content)
+		s.mu.Lock()
+		s.activeClients[currentUser] = stream
+		s.mu.Unlock()
 
-        // 👉 Gọi broadcast nội bộ (đã được định nghĩa trong message_handler.go)
-        go s.BroadcastMessage(context.Background(), msg, clientID)
-    }
+		// 👉 Gửi message lên NATS để các server khác nhận được
+		go func(msg *pb.ChatRequest) {
+			err := broker.PublishMessage(msg.RoomId, msg.UserId+": "+msg.Content)
+			if err != nil {
+				log.Printf("❌ Publish lỗi: %v", err)
+			}
+		}(req)
 
-    // Cleanup khi disconnect
-    s.mu.Lock()
-    delete(s.activeClients, clientID)
-    s.mu.Unlock()
-    log.Printf("👋 Client %s disconnected", clientID)
-    return nil
+		// 👇 Dòng này giúp tránh lỗi “declared and not used”
+		_ = currentRoom
+	}
 }
 
+// SubscribeRoom đăng ký nhận tin nhắn trong 1 room qua broker (NATS)
+func (s *ChatServer) SubscribeRoom(roomID string) {
+	err := broker.SubscribeRoom(roomID, func(message string) {
+		s.mu.RLock()
+		defer s.mu.RUnlock()
+
+		// Gửi message đến tất cả client trong room
+		for _, stream := range s.activeClients {
+			err := stream.Send(&pb.ChatResponse{
+				UserId:    "system", // hoặc bạn có thể parse ra user trong message
+				RoomId:    roomID,
+				Content:   message,
+				Timestamp: 0,
+			})
+			if err != nil {
+				log.Printf("[NATS] ❌ Lỗi gửi tới client: %v", err)
+			}
+		}
+	})
+	if err != nil {
+		log.Printf("[NATS] ❌ Lỗi subscribe room %s: %v", roomID, err)
+	} else {
+		log.Printf("[NATS] ✅ Subscribed room: %s", roomID)
+	}
+}
