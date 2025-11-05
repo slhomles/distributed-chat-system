@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package presence;
+
+option go_package = "mid-project/source/server/proto;proto";
+
+// Request: kiểm tra user đang ở server nào
+message PresenceRequest {
+  string user_id = 1;
+}
+
+// Response: trả về server hiện tại
+message PresenceResponse {
+  bool found = 1;
+  string server_id = 2;
+}
+
+// Service gRPC theo dõi user online
+service PresenceService {
+  rpc GetUserServer(PresenceRequest) returns (PresenceResponse);
+}

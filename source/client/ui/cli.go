@@ -1,1 +1,3 @@
-# giao diện CLI hoặc GUI (nếu có)
+package ui
+
+// Placeholder: giao diện CLI hoặc GUI (nếu có)
