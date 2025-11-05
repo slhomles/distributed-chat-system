@@ -1,0 +1,27 @@
+# ========== Build stage ==========
+FROM golang:1.23-alpine AS builder
+
+WORKDIR /app
+
+# Copy toàn bộ mã nguồn
+COPY .. .
+
+# Tải dependency
+RUN go mod download
+
+# Build binary server
+RUN go build -o chat_server source/server/main.go
+
+# ========== Runtime stage ==========
+FROM alpine:latest
+
+WORKDIR /app
+
+# Copy binary từ stage build
+COPY --from=builder /app/chat_server .
+
+# Cổng server gRPC
+EXPOSE 50051
+
+# Lệnh khởi động server
+CMD ["./chat_server"]

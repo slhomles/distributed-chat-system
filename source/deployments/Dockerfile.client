@@ -1,0 +1,23 @@
+# ========== Build stage ==========
+FROM golang:1.23-alpine AS builder
+
+WORKDIR /app
+
+COPY .. .
+
+RUN go mod download
+
+# Build binary client
+RUN go build -o chat_client source/client/main.go
+
+# ========== Runtime stage ==========
+FROM alpine:latest
+
+WORKDIR /app
+
+COPY --from=builder /app/chat_client .
+
+# Cổng (nếu client cần, thường không)
+EXPOSE 50052
+
+CMD ["./chat_client"]
