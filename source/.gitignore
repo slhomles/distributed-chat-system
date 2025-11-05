@@ -46,6 +46,7 @@ go.work.sum
 *.pb.validate.go
 *.swagger.json
 *.swagger.yaml
+.history/
 
 # ==========================
 # Docker and Deploy
