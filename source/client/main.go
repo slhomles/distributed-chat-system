@@ -9,13 +9,14 @@ import (
 	"strings"
 	"time"
 
-	pb "source/server/proto"
+	pb "source/server/proto" // 👈 theo đúng option go_package trong proto
+
 	"google.golang.org/grpc"
 )
 
 func main() {
 	// --- Kết nối tới server gRPC ---
-	conn, err := grpc.Dial("localhost:50051", grpc.WithInsecure())
+	conn, err := grpc.Dial("localhost:50052", grpc.WithInsecure())
 	if err != nil {
 		log.Fatalf("❌ Không thể kết nối tới server: %v", err)
 	}

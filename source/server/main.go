@@ -6,13 +6,10 @@ import (
 )
 
 func main() {
-	server := chat.NewChatServer()
-
-	// Đăng ký các room mà server này sẽ lắng nghe từ NATS
-	go server.SubscribeRoom("room1")
-	go server.SubscribeRoom("room2")
-
-	if err := server.Start(50052); err != nil {
-		log.Fatalf("❌ Lỗi khởi động server: %v", err)
+	serverB := chat.NewChatServer()
+	serverB.SubscribeRoom("room1") // Cùng room ID để chia sẻ tin nhắn
+	log.Println("[Server B] Running on port 50052")
+	if err := serverB.Start(50052); err != nil {
+		log.Fatalf("Server B lỗi: %v", err)
 	}
 }
