@@ -4,28 +4,25 @@ import (
 	"fmt"
 	"log"
 	"net"
-
-	pb "mid-project/source/server/proto" // import path tới chat.pb.go
 	"sync"
+
+	pb "mid-project/source/server/proto"
 
 	"google.golang.org/grpc"
 )
 
-// ChatServer implements the gRPC ChatService interface
 type ChatServer struct {
 	pb.UnimplementedChatServiceServer
-	activeClients map[string]pb.ChatService_ChatStreamServer // clientID -> stream
+	activeClients map[string]pb.ChatService_ChatStreamServer
 	mu            sync.RWMutex
 }
 
-// NewChatServer returns a new instance of ChatServer
 func NewChatServer() *ChatServer {
 	return &ChatServer{
 		activeClients: make(map[string]pb.ChatService_ChatStreamServer),
 	}
 }
 
-// Start initializes and runs the gRPC Chat Server
 func (s *ChatServer) Start(port int) error {
 	address := fmt.Sprintf(":%d", port)
 	lis, err := net.Listen("tcp", address)

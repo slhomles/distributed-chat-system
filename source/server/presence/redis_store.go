@@ -12,8 +12,9 @@ var ctx = context.Background()
 
 func InitPresenceStore() {
 	rdb = redis.NewClient(&redis.Options{
-		Addr: "localhost:6379", // hoặc lấy từ config
+		Addr: "127.0.0.1:6379",
 	})
+
 }
 
 // SavePresence – lưu user đang online ở server nào

@@ -2,7 +2,6 @@ package db
 
 import (
 	"log"
-	"time"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -10,24 +9,23 @@ import (
 
 var DB *gorm.DB
 
-func ConnectPostgres() {
-	// ⚠️ Nếu chạy Go ngoài Docker: host=localhost
-	dsn := "host=postgres user=postgres password=123 dbname=chat_app port=5432 sslmode=disable TimeZone=Asia/Ho_Chi_Minh"
+func InitPostgres() {
+	dsn := "host=localhost user=postgres password=123 dbname=chat_app port=5432 sslmode=disable"
+
 	var err error
-
-	// Retry nếu PostgreSQL chưa sẵn sàng
-	for i := 0; i < 5; i++ {
-		DB, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
-		if err == nil {
-			break
-		}
-		log.Printf("⏳ Waiting for PostgreSQL... (%v)", err)
-		time.Sleep(2 * time.Second)
-	}
-
+	DB, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
-		log.Fatalf("❌ Could not connect to PostgreSQL: %v", err)
+		log.Fatalf("❌ Không thể kết nối tới PostgreSQL: %v", err)
 	}
 
-	log.Println("✅ Connected to PostgreSQL successfully!")
+	sqlDB, err := DB.DB()
+	if err != nil {
+		log.Fatalf("❌ Không thể lấy đối tượng DB từ GORM: %v", err)
+	}
+
+	if err := sqlDB.Ping(); err != nil {
+		log.Fatalf("❌ PostgreSQL chưa sẵn sàng: %v", err)
+	}
+
+	log.Println("✅ Đã kết nối PostgreSQL thành công!")
 }
