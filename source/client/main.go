@@ -9,22 +9,26 @@ import (
 	"strings"
 	"time"
 
-	pb "source/server/proto" // 👈 theo đúng option go_package trong proto
-
 	"google.golang.org/grpc"
+
+	"source/client/config" // 👈 thêm phần config loader
+	pb "source/server/proto"
 )
 
 func main() {
-	// --- Kết nối tới server gRPC ---
-	conn, err := grpc.Dial("localhost:50052", grpc.WithInsecure())
+	// --- Bước 1: Load cấu hình từ file .env ---
+	cfg := config.LoadConfig()
+
+	// --- Bước 2: Kết nối tới server gRPC ---
+	conn, err := grpc.Dial(cfg.GRPCServerAddr, grpc.WithInsecure())
 	if err != nil {
-		log.Fatalf("❌ Không thể kết nối tới server: %v", err)
+		log.Fatalf("❌ Không thể kết nối tới server (%s): %v", cfg.GRPCServerAddr, err)
 	}
 	defer conn.Close()
 
 	client := pb.NewChatServiceClient(conn)
 
-	// --- Tạo stream 2 chiều ---
+	// --- Bước 3: Tạo stream 2 chiều ---
 	stream, err := client.ChatStream(context.Background())
 	if err != nil {
 		log.Fatalf("❌ Không thể mở stream: %v", err)
@@ -36,9 +40,13 @@ func main() {
 	userID, _ := reader.ReadString('\n')
 	userID = strings.TrimSpace(userID)
 
-	fmt.Print("Nhập room ID: ")
+	// Dùng room mặc định trong .env nếu không nhập
+	fmt.Printf("Nhập room ID (Enter để dùng mặc định: %s): ", cfg.DefaultRoomID)
 	roomID, _ := reader.ReadString('\n')
 	roomID = strings.TrimSpace(roomID)
+	if roomID == "" {
+		roomID = cfg.DefaultRoomID
+	}
 
 	// --- Gửi tin nhắn đầu tiên (join room) ---
 	err = stream.Send(&pb.ChatRequest{
