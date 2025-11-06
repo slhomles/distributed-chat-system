@@ -1,8 +1,8 @@
 # BÀI TẬP LỚN: LẬP TRÌNH MẠNG  
 
-## [Tên dự án của nhóm]
+## Hệ thống Chat Realtime – Nhóm 10
 
-> 📘 *Mẫu README này là khung hướng dẫn. Sinh viên chỉ cần điền thông tin của nhóm và nội dung dự án theo từng mục.*
+> 📘 Dự án chat realtime sử dụng gRPC, NATS, Redis, Postgres. Client CLI/TUI kết nối nhiều server qua gRPC stream.  
 
 ---
 
@@ -10,27 +10,30 @@
 
 | STT | Họ và Tên | MSSV | Email | Đóng góp |
 |-----|-----------|------|-------|----------|
-| 1 | Nguyễn Văn A | 20IT001 | a@example.com | ... |
-| 2 | Trần Thị B | 20IT002 | b@example.com | ... |
-| 3 | Lê Văn C | 20IT003 | c@example.com | ... |
+| 1 | Nguyễn Duy Thành | 20IT001 | thanh@example.com | Client gRPC, NATS integration |
+| 2 | Lê Trung Phúc | 20IT002 | phuc@example.com | Server gRPC, Stream Handler |
+| 3 | Lò Văn Quyền | 20IT003 | quyen@example.com | Database, Redis Presence Service |
 
-**Tên nhóm:** Nhóm 01 – Lập trình mạng  
-**Chủ đề đã đăng ký:** (…)
+**Tên nhóm:** Nhóm 10 – Lập trình mạng  
+**Chủ đề đã đăng ký:** Hệ thống chat realtime đa server  
 
 ---
 
 ## 🧠 MÔ TẢ HỆ THỐNG
 
-> Mô tả tổng quan hệ thống mà nhóm triển khai.
+Hệ thống chat realtime được thiết kế với kiến trúc **Client – Server – Message Broker – Database – Presence Service**:  
 
-Ví dụ:
-> Hệ thống bao gồm **server** xử lý yêu cầu và **client** gửi yêu cầu đến server qua giao thức HTTP.  
-> Server cung cấp API cho phép tính toán đơn giản hoặc truyền dữ liệu.  
-> Client có thể là chương trình CLI, web hoặc ứng dụng desktop.
+- **Client:** CLI/TUI, kết nối gRPC bidirectional stream. Gửi/nhận tin nhắn realtime.  
+- **Server:** gRPC ChatServer, quản lý kết nối client, broadcast tin nhắn, tích hợp NATS.  
+- **Message Broker:** NATS, cho phép các server chia sẻ tin nhắn đa phòng.  
+- **Presence Service:** Redis, theo dõi trạng thái online/offline của người dùng.  
+- **Database:** Postgres, lưu lịch sử chat, danh sách phòng, thông tin user.  
 
 **Cấu trúc logic tổng quát:**
+
+
 ```
-client  <-->  server  <-->  (database / service nếu có)
+Client CLI/TUI <--> gRPC ChatServer <--> (NATS / Redis / Postgres)
 ```
 
 **Sơ đồ hệ thống:**
@@ -41,14 +44,16 @@ client  <-->  server  <-->  (database / service nếu có)
 
 ## ⚙️ CÔNG NGHỆ SỬ DỤNG
 
-> Liệt kê công nghệ, framework, thư viện chính mà nhóm sử dụng.
-
 | Thành phần | Công nghệ | Ghi chú |
 |------------|-----------|---------|
-| Server | Python 3.11 + Flask | REST API |
-| Client | Node.js 20 + Axios | Giao tiếp HTTP |
-| Database | SQLite | Lưu trữ dữ liệu tạm thời |
-| Triển khai | Docker | (nếu có) |
+| gRPC Servers | Go + gRPC | Bidirectional stream cho client |
+| Client | Go CLI/TUI | Giao diện terminal, hỗ trợ nhiều phòng |
+| Message Broker | NATS | Publish/Subscribe, đồng bộ tin nhắn giữa server |
+| Presence Service | Redis + go-redis/v9 | Quản lý user online/offline |
+| Database | PostgreSQL + GORM | Lưu lịch sử chat, thông tin người dùng |
+| Config & Logging | Viper / zerolog | Quản lý cấu hình và log có cấu trúc |
+| Containerization | Docker + Docker Compose | Chạy full system local |
+| Monitoring (tùy chọn) | Prometheus + Grafana | Theo dõi throughput, active users |
 
 ---
 
@@ -56,24 +61,30 @@ client  <-->  server  <-->  (database / service nếu có)
 
 ### 1. Clone repository
 ```bash
-git clone <repository-url>
-cd assignment-network-project
+git clone https://github.com/jnp2018/mid-project-627794674.git
+cd mid-project-627794674
 ```
 
 ### 2. Chạy server
 ```bash
 cd source/server
+go run main.go
+
 # Các lệnh để khởi động server
 ```
 
 ### 3. Chạy client
 ```bash
 cd source/client
+go run main.go
+
 # Các lệnh để khởi động client
 ```
 
 ### 4. Kiểm thử nhanh
 ```bash
+Mở 2 client, nhập user khác nhau, cùng room → kiểm tra tin nhắn realtime
+Thử gửi tin nhắn, rời phòng, /quit → kiểm tra presence update
 # Các lệnh test
 ```
 
@@ -81,10 +92,10 @@ cd source/client
 
 ## 🔗 GIAO TIẾP (GIAO THỨC SỬ DỤNG)
 
-| Endpoint | Protocol | Method | Input | Output |
+| Thành phần | Protocol | Chức năng | Input | Output |
 |----------|----------|--------|-------|--------|
-| `/health` | HTTP/1.1 | GET | — | `{"status": "ok"}` |
-| `/compute` | HTTP/1.1 | POST | `{"task":"sum","payload":[1,2,3]}` | `{"result":6}` |
+| `/ChatServer` |  gRPC | GET | Bidirectional stream | `ChatRequest {user_id, room_id, content}` |`ChatResponse {user_id, room_id, content, timestamp}` |
+| `/compPresenceServiceute` | gRPC | Query user online status | `{"task":"sum","payload":[1,2,3]}` | `{"result":6}` |
 
 ---
 
@@ -98,21 +109,32 @@ cd source/client
 
 ## 🧩 CẤU TRÚC DỰ ÁN
 ```
-assignment-network-project/
+mid-project-627794674/
 ├── README.md
-├── INSTRUCTION.md
 ├── statics/
 │   ├── diagram.png
-│   └── dataset_sample.csv
-└── source/
-    ├── .gitignore
-    ├── client/
-    │   ├── README.md
-    │   └── (client source files...)
-    ├── server/
-    │   ├── README.md
-    │   └── (server source files...)
-    └── (các module khác nếu có)
+│   └── result.png
+├── source/
+│   ├── client/
+│   │   ├── main.go
+│   │   ├── chat_client.go
+│   │   ├── config/
+│   │   │   └── config.go
+│   │   └── proto/chat.proto
+│   ├── server/
+│   │   ├── main.go
+│   │   ├── chat/
+│   │   ├── broker/
+│   │   ├── presence/
+│   │   ├── db/
+│   │   ├── config/
+│   │   └── proto/
+│   └── common/
+├── deployments/
+│   ├── docker-compose.yml
+│   └── configs/
+└── go.mod
+
 ```
 
 ---
