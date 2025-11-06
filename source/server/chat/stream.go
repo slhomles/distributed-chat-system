@@ -4,7 +4,9 @@ import (
 	"io"
 	"log"
 	"source/server/broker"
+	"source/server/presence"
 	pb "source/server/proto"
+	"time"
 )
 
 // ChatStream là RPC 2 chiều client ↔ server
@@ -25,6 +27,14 @@ func (s *ChatServer) ChatStream(stream pb.ChatService_ChatStreamServer) error {
 		currentUser = req.UserId
 		currentRoom = req.RoomId
 
+		// 🔹 Lưu user presence vào Redis
+		presence.SetPresence(currentUser, "serverB")
+		go func(user string) {
+			for {
+				time.Sleep(5 * time.Second)
+				presence.RefreshPresence(user)
+			}
+		}(req.UserId)
 		// ✅ Lưu stream client đang hoạt động
 		s.mu.Lock()
 		s.activeClients[currentUser] = stream
