@@ -25,20 +25,40 @@ func (s *ChatServer) ChatStream(stream pb.ChatService_ChatStreamServer) error {
 		currentUser = req.UserId
 		currentRoom = req.RoomId
 
+		// ✅ Lưu stream client đang hoạt động
 		s.mu.Lock()
 		s.activeClients[currentUser] = stream
 		s.mu.Unlock()
 
-		// 👉 Gửi message lên NATS để các server khác nhận được
+		// ✅ Nếu là lần đầu user join room → gửi lịch sử
+		history, err := LoadHistory(currentRoom, 20) // tải 20 tin gần nhất
+		if err == nil && len(history) > 0 {
+			for _, msg := range history {
+				err := stream.Send(&pb.ChatResponse{
+					UserId:    msg.SenderID,
+					RoomId:    msg.RoomID,
+					Content:   msg.Content,
+					Timestamp: msg.Timestamp,
+				})
+				if err != nil {
+					log.Printf("[ChatServer] ⚠️ Lỗi gửi lịch sử tới client: %v", err)
+				}
+			}
+		}
+
+		// ✅ Xử lý tin nhắn gửi đi
 		go func(msg *pb.ChatRequest) {
-			err := broker.PublishMessage(msg.RoomId, msg.UserId+": "+msg.Content)
-			if err != nil {
-				log.Printf("❌ Publish lỗi: %v", err)
+			// 1️⃣ Lưu message vào DB
+			if err := SaveMessage(msg.RoomId, msg.UserId, msg.Content); err != nil {
+				log.Printf("[ChatServer] ❌ Lỗi lưu tin nhắn: %v", err)
+				return
+			}
+
+			// 2️⃣ Gửi lên NATS để các server khác nhận được
+			if err := broker.PublishMessage(msg.RoomId, msg.UserId+": "+msg.Content); err != nil {
+				log.Printf("[ChatServer] ❌ Publish lỗi: %v", err)
 			}
 		}(req)
-
-		// 👇 Dòng này giúp tránh lỗi “declared and not used”
-		_ = currentRoom
 	}
 }
 
@@ -48,10 +68,10 @@ func (s *ChatServer) SubscribeRoom(roomID string) {
 		s.mu.RLock()
 		defer s.mu.RUnlock()
 
-		// Gửi message đến tất cả client trong room
+		// ✅ Gửi message đến tất cả client đang hoạt động
 		for _, stream := range s.activeClients {
 			err := stream.Send(&pb.ChatResponse{
-				UserId:    "system", // hoặc bạn có thể parse ra user trong message
+				UserId:    "system", // hoặc có thể parse user từ message
 				RoomId:    roomID,
 				Content:   message,
 				Timestamp: 0,

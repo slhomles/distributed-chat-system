@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 
+	"github.com/google/uuid"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -14,11 +15,19 @@ var DB *gorm.DB
 
 // Message model tương ứng với chat.Message protobuf
 type Message struct {
-	ID        string `gorm:"primaryKey"`         // tương ứng id trong proto
-	SenderID  string `gorm:"not null"`           // sender_id
-	RoomID    string `gorm:"not null"`           // room_id
-	Content   string `gorm:"type:text;not null"` // content
-	Timestamp int64  `gorm:"autoCreateTime"`     // timestamp Unix
+	ID        string `gorm:"primaryKey"` // UUID
+	SenderID  string `gorm:"not null"`
+	RoomID    string `gorm:"not null"`
+	Content   string `gorm:"type:text;not null"`
+	Timestamp int64  `gorm:"autoCreateTime"`
+}
+
+// Tự động tạo UUID trước khi lưu
+func (m *Message) BeforeCreate(tx *gorm.DB) (err error) {
+	if m.ID == "" {
+		m.ID = uuid.New().String()
+	}
+	return
 }
 
 // User model đại diện người dùng chat
