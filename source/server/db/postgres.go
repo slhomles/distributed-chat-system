@@ -9,22 +9,24 @@ import (
 	"gorm.io/gorm"
 )
 
-// Biến toàn cục để giữ kết nối DB
+// DB là biến toàn cục lưu connection
 var DB *gorm.DB
 
-// User model
-type User struct {
-	ID       uint   `gorm:"primaryKey"`
-	Username string `gorm:"unique;not null"`
-	Email    string `gorm:"unique;not null"`
-	Password string `gorm:"not null"`
+// Message model tương ứng với chat.Message protobuf
+type Message struct {
+	ID        string `gorm:"primaryKey"`         // tương ứng id trong proto
+	SenderID  string `gorm:"not null"`           // sender_id
+	RoomID    string `gorm:"not null"`           // room_id
+	Content   string `gorm:"type:text;not null"` // content
+	Timestamp int64  `gorm:"autoCreateTime"`     // timestamp Unix
 }
 
-// Message model
-type Message struct {
-	ID     uint   `gorm:"primaryKey"`
-	UserID uint   `gorm:"not null"`
-	Text   string `gorm:"not null"`
+// User model đại diện người dùng chat
+type User struct {
+	ID       string `gorm:"primaryKey"`      // user_id
+	Username string `gorm:"unique;not null"` // tên hiển thị
+	Email    string `gorm:"unique;not null"` // email
+	Password string `gorm:"not null"`        // password
 }
 
 // ConnectDB kết nối PostgreSQL và migrate các bảng
@@ -44,17 +46,18 @@ func ConnectDB() {
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
-		log.Fatalf("❌ Không thể kết nối tới PostgreSQL: %v", err)
+		log.Fatalf("❌ Không thể kết nối PostgreSQL: %v", err)
 	}
 
 	DB = db
 	log.Println("✅ Đã kết nối PostgreSQL thành công")
 
-	// Migrate các model
+	// Migrate bảng User và Message
 	err = DB.AutoMigrate(&User{}, &Message{})
 	if err != nil {
 		log.Fatalf("❌ Migrate thất bại: %v", err)
 	}
+
 	log.Println("✅ Migrate các bảng User và Message thành công")
 }
 
