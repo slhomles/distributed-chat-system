@@ -44,7 +44,11 @@ func SetPresence(id, serverID string) {
 // 🔁 Làm mới TTL để giữ online
 func RefreshPresence(id string) {
 	key := fmt.Sprintf("presence:%s", id)
-	rdb.Expire(ctx, key, 10*time.Second)
+	_, err := rdb.Expire(ctx, key, 10*time.Second).Result()
+	if err != nil {
+		// nếu lỗi (ví dụ key không tồn tại) ta log nhưng không fatal
+		log.Printf("⚠️ RefreshPresence lỗi cho %s: %v", id, err)
+	}
 }
 
 // 🔍 Kiểm tra presence theo ID
@@ -52,13 +56,12 @@ func GetPresence(id string) string {
 	key := fmt.Sprintf("presence:%s", id)
 	val, err := rdb.Get(ctx, key).Result()
 	if err == redis.Nil {
-		log.Printf("⚠️ '%s' hiện không online.", id)
+		// không online
 		return ""
 	} else if err != nil {
 		log.Printf("❌ Lỗi khi đọc Redis: %v", err)
 		return ""
 	}
-	log.Printf("👀 '%s' đang hoạt động tại server '%s'", id, val)
 	return val
 }
 
@@ -76,6 +79,17 @@ func ListOnlineUsers() []string {
 		users = append(users, fmt.Sprintf("%s → %s", key, val))
 	}
 	return users
+}
+
+// ❌ Xóa presence khi user rời phòng hoặc disconnect
+func DeletePresence(id string) {
+	key := fmt.Sprintf("presence:%s", id)
+	err := rdb.Del(ctx, key).Err()
+	if err != nil {
+		log.Printf("❌ Lỗi xóa presence %s: %v", id, err)
+	} else {
+		log.Printf("🗑️ Đã xóa presence '%s' khỏi Redis", id)
+	}
 }
 
 //

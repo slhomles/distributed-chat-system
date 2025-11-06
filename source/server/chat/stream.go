@@ -3,10 +3,11 @@ package chat
 import (
 	"io"
 	"log"
+	"time"
+
 	"source/server/broker"
 	"source/server/presence"
 	pb "source/server/proto"
-	"time"
 )
 
 // ChatStream là RPC 2 chiều client ↔ server
@@ -17,10 +18,18 @@ func (s *ChatServer) ChatStream(stream pb.ChatService_ChatStreamServer) error {
 	for {
 		req, err := stream.Recv()
 		if err == io.EOF {
+			// ✅ Người dùng thoát → xóa presence
+			if currentUser != "" {
+				presence.DeletePresence(currentUser)
+				log.Printf("[ChatServer] ❌ %s đã ngắt kết nối, xóa presence.", currentUser)
+			}
 			return nil
 		}
 		if err != nil {
 			log.Printf("[ChatServer] ⚠️ Lỗi stream: %v", err)
+			if currentUser != "" {
+				presence.DeletePresence(currentUser)
+			}
 			return err
 		}
 
@@ -28,43 +37,40 @@ func (s *ChatServer) ChatStream(stream pb.ChatService_ChatStreamServer) error {
 		currentRoom = req.RoomId
 
 		// 🔹 Lưu user presence vào Redis
-		presence.SetPresence(currentUser, "serverB")
+		presence.SetPresence(currentUser, s.ServerID)
+
+		// ✅ Goroutine tự gia hạn presence
 		go func(user string) {
 			for {
 				time.Sleep(5 * time.Second)
 				presence.RefreshPresence(user)
 			}
-		}(req.UserId)
+		}(currentUser)
+
 		// ✅ Lưu stream client đang hoạt động
 		s.mu.Lock()
 		s.activeClients[currentUser] = stream
 		s.mu.Unlock()
 
-		// ✅ Nếu là lần đầu user join room → gửi lịch sử
-		history, err := LoadHistory(currentRoom, 20) // tải 20 tin gần nhất
-		if err == nil && len(history) > 0 {
+		// ✅ Gửi lịch sử chat (nếu có)
+		history, err := LoadHistory(currentRoom, 20)
+		if err == nil {
 			for _, msg := range history {
-				err := stream.Send(&pb.ChatResponse{
+				stream.Send(&pb.ChatResponse{
 					UserId:    msg.SenderID,
 					RoomId:    msg.RoomID,
 					Content:   msg.Content,
 					Timestamp: msg.Timestamp,
 				})
-				if err != nil {
-					log.Printf("[ChatServer] ⚠️ Lỗi gửi lịch sử tới client: %v", err)
-				}
 			}
 		}
 
-		// ✅ Xử lý tin nhắn gửi đi
+		// ✅ Lưu message & phát qua NATS
 		go func(msg *pb.ChatRequest) {
-			// 1️⃣ Lưu message vào DB
 			if err := SaveMessage(msg.RoomId, msg.UserId, msg.Content); err != nil {
 				log.Printf("[ChatServer] ❌ Lỗi lưu tin nhắn: %v", err)
 				return
 			}
-
-			// 2️⃣ Gửi lên NATS để các server khác nhận được
 			if err := broker.PublishMessage(msg.RoomId, msg.UserId+": "+msg.Content); err != nil {
 				log.Printf("[ChatServer] ❌ Publish lỗi: %v", err)
 			}
@@ -72,19 +78,18 @@ func (s *ChatServer) ChatStream(stream pb.ChatService_ChatStreamServer) error {
 	}
 }
 
-// SubscribeRoom đăng ký nhận tin nhắn trong 1 room qua broker (NATS)
+// SubscribeRoom đăng ký nhận tin nhắn trong 1 room qua NATS
 func (s *ChatServer) SubscribeRoom(roomID string) {
 	err := broker.SubscribeRoom(roomID, func(message string) {
 		s.mu.RLock()
 		defer s.mu.RUnlock()
 
-		// ✅ Gửi message đến tất cả client đang hoạt động
 		for _, stream := range s.activeClients {
 			err := stream.Send(&pb.ChatResponse{
-				UserId:    "system", // hoặc có thể parse user từ message
+				UserId:    "system",
 				RoomId:    roomID,
 				Content:   message,
-				Timestamp: 0,
+				Timestamp: time.Now().Unix(),
 			})
 			if err != nil {
 				log.Printf("[NATS] ❌ Lỗi gửi tới client: %v", err)
