@@ -9,38 +9,40 @@ import (
 	"strings"
 	"time"
 
-	"google.golang.org/grpc"
-
-	"source/client/config" // 👈 thêm phần config loader
+	// package chat_client.go
+	"source/client/chat"
+	"source/client/config"
 	pb "source/server/proto"
 )
 
 func main() {
-	// --- Bước 1: Load cấu hình từ file .env ---
+	// --- Load config ---
 	cfg := config.LoadConfig()
 
-	// --- Bước 2: Kết nối tới server gRPC ---
-	conn, err := grpc.Dial(cfg.GRPCServerAddr, grpc.WithInsecure())
-	if err != nil {
-		log.Fatalf("❌ Không thể kết nối tới server (%s): %v", cfg.GRPCServerAddr, err)
+	// --- Tạo ChatClient ---
+	chatClient := &chat.ChatClient{Config: cfg}
+
+	// --- Kết nối gRPC ---
+	if err := chatClient.Connect(); err != nil {
+		log.Fatalf("❌ Cannot connect: %v", err)
 	}
-	defer conn.Close()
+	defer chatClient.Close()
 
-	client := pb.NewChatServiceClient(conn)
+	// --- Start stream ---
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
-	// --- Bước 3: Tạo stream 2 chiều ---
-	stream, err := client.ChatStream(context.Background())
+	stream, err := chatClient.StartStream(ctx)
 	if err != nil {
-		log.Fatalf("❌ Không thể mở stream: %v", err)
+		log.Fatalf("❌ Cannot start chat stream: %v", err)
 	}
 
+	// --- Nhập user info ---
 	reader := bufio.NewReader(os.Stdin)
-
 	fmt.Print("Nhập user ID: ")
 	userID, _ := reader.ReadString('\n')
 	userID = strings.TrimSpace(userID)
 
-	// Dùng room mặc định trong .env nếu không nhập
 	fmt.Printf("Nhập room ID (Enter để dùng mặc định: %s): ", cfg.DefaultRoomID)
 	roomID, _ := reader.ReadString('\n')
 	roomID = strings.TrimSpace(roomID)
@@ -48,7 +50,7 @@ func main() {
 		roomID = cfg.DefaultRoomID
 	}
 
-	// --- Gửi tin nhắn đầu tiên (join room) ---
+	// --- Join room ---
 	err = stream.Send(&pb.ChatRequest{
 		UserId:  userID,
 		RoomId:  roomID,
@@ -58,12 +60,12 @@ func main() {
 		log.Fatalf("❌ Lỗi gửi message đầu tiên: %v", err)
 	}
 
-	// --- Goroutine nhận tin nhắn từ server ---
+	// --- Goroutine nhận tin nhắn ---
 	go func() {
 		for {
 			in, err := stream.Recv()
 			if err != nil {
-				log.Printf("💤 Mất kết nối hoặc stream đóng: %v", err)
+				log.Printf("💤 Stream closed or error: %v", err)
 				break
 			}
 			ts := time.Unix(in.Timestamp, 0).Format("15:04:05")
@@ -71,7 +73,7 @@ func main() {
 		}
 	}()
 
-	// --- Vòng lặp gửi tin nhắn ---
+	// --- Gửi tin nhắn ---
 	for {
 		fmt.Print("Bạn: ")
 		text, _ := reader.ReadString('\n')
