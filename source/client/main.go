@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	pb "source/server/proto" // 👈 theo đúng option go_package trong proto
+	pb "source/server/proto" // Đường dẫn tới file chat.proto sau khi generate
 
 	"google.golang.org/grpc"
 )
@@ -58,7 +58,9 @@ func main() {
 				log.Printf("💤 Mất kết nối hoặc stream đóng: %v", err)
 				break
 			}
-			ts := time.Unix(in.Timestamp, 0).Format("15:04:05")
+
+			// ✅ Hiển thị thời gian thực theo múi giờ hệ thống
+			ts := time.Unix(in.Timestamp, 0).Local().Format("2006-01-02 15:04:05")
 			fmt.Printf("[%s][%s] %s: %s\n", ts, in.RoomId, in.UserId, in.Content)
 		}
 	}()
