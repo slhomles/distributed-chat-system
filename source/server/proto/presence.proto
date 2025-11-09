@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package presence;
+option go_package = "source/server/proto;proto";
+
+service PresenceService {
+  rpc GetUserPresence (PresenceRequest) returns (PresenceResponse);
+}
+
+message PresenceRequest {
+  string user_id = 1;
+}
+
+message PresenceResponse {
+  string server_id = 1;
+  bool online = 2;
+}

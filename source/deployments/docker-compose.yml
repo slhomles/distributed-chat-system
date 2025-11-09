@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16        # Phiên bản Postgres mới nhất
+    container_name: my_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres      # User kết nối
+      POSTGRES_PASSWORD: 1234      # Password
+      POSTGRES_DB: mydb            # Database mặc định
+    ports:
+      - "5432:5432"                # Map cổng local sang container
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # Lưu dữ liệu persistent
+
+volumes:
+  postgres_data:

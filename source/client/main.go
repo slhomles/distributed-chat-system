@@ -9,6 +9,9 @@ import (
 
 	"source/client/chat"
 	"source/client/config"
+	// pb "source/server/proto" // Đường dẫn tới file chat.proto sau khi generate
+
+	// "google.golang.org/grpc"
 )
 
 func main() {
