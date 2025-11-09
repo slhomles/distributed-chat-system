@@ -2,6 +2,7 @@ package ui
 
 import (
 	"strings"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 )
@@ -60,5 +61,16 @@ func (ui *ChatUI) Run() error {
 	ui.AddMessage("System", "Welcome to Distributed Chat!")
 	ui.AddMessage("System", "Use /join <room>, /leave, /msg <user> <message>")
 
+	// Mô phỏng user join/leave
+	go func() {
+	time.Sleep(3 * time.Second)
+	ui.NotifyUserJoin("Charlie")
+
+	time.Sleep(3 * time.Second)
+	ui.NotifyUserJoin("Daisy")
+
+	time.Sleep(4 * time.Second)
+	ui.NotifyUserLeave("Alice")
+				}()
 	return ui.App.SetRoot(ui.Layout, true).Run()
 }
