@@ -6,11 +6,11 @@ import (
 )
 
 type ChatUI struct {
-	App       *tview.Application
-	ChatView  *tview.TextView
-	Input     *tview.InputField
-	UserList  *tview.List
-	Layout    *tview.Flex
+	App      *tview.Application
+	ChatView *tview.TextView
+	Input    *tview.InputField
+	UserList *tview.List
+	Layout   *tview.Flex
 }
 
 // NewChatUI khởi tạo bố cục giao diện TUI cơ bản
@@ -32,16 +32,23 @@ func NewChatUI() *ChatUI {
 		SetFieldBackgroundColor(tcell.ColorBlack).
 		SetFieldTextColor(tcell.ColorWhite)
 
-	// Danh sách user/room (phải là *tview.List)
+	// --- PHẦN ĐÃ SỬA LỖI ---
+	
+	// 1. Khởi tạo 'users' là *tview.List
 	users := tview.NewList().
-		ShowSecondaryText(false).
-		SetBorder(true).
-		SetTitle(" Users / Rooms ")
+		ShowSecondaryText(false) // Phương thức này trả về *tview.List
+
+	// 2. Gọi các phương thức của Box (được nhúng)
+	// Các lệnh này không trả về *tview.List nên phải gọi riêng rẽ.
+	users.SetBorder(true)
+	users.SetTitle(" Users / Rooms ")
+
+	// --- KẾT THÚC PHẦN SỬA ---
 
 	// Bố cục chính: Chat + UserList
 	mainLayout := tview.NewFlex().
 		AddItem(chatView, 0, 3, false).
-		AddItem(users, 25, 1, false)
+		AddItem(users, 25, 1, false) // Giờ 'users' đã là *tview.List
 
 	// Tổng layout: mainLayout + input bar ở dưới
 	layout := tview.NewFlex().
@@ -53,7 +60,7 @@ func NewChatUI() *ChatUI {
 		App:      app,
 		ChatView: chatView,
 		Input:    input,
-		UserList: users,
+		UserList: users, // Gán *tview.List cho *tview.List (Đúng)
 		Layout:   layout,
 	}
 }

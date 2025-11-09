@@ -13,7 +13,13 @@ import (
 )
 
 func main() {
-	ui := ui.NewChatUI()
+	// Tạo một instance giao diện TUI
+	tui := ui.NewChatUI()
+
+	// Chạy ứng dụng
+	if err := tui.Run(); err != nil {
+		log.Fatalf("Lỗi khi chạy giao diện: %v", err)
+	}
 	// --- Load config ---
 	cfg := config.LoadConfig()
 
