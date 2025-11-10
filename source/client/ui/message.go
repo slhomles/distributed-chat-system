@@ -10,28 +10,26 @@ func (ui *ChatUI) AddMessage(sender, message string) {
 	timestamp := time.Now().Format("15:04:05")
 
 	var color string
-	var formattedSender string // Biến chứa "[name]:"
+	var formattedSender string // 👈 THAY ĐỔI 1: Biến mới
 
 	switch sender {
 	case ui.Username:
 		color = "green" // Tin nhắn của bạn
-		// ❗️ LỖI CỦA BẠN CÓ THỂ Ở ĐÂY ❗️
-		formattedSender = fmt.Sprintf("[%s]:", sender) // 👈 Đảm bảo dòng này đúng
-	
+		formattedSender = fmt.Sprintf("[%s]:", sender)
 	case "System":
 		color = "yellow" // Tin nhắn hệ thống
-		formattedSender = fmt.Sprintf("[%s]", sender) // Không có dấu hai chấm
-	
+		formattedSender = fmt.Sprintf("[%s]", sender) // 👈 Không có dấu hai chấm
 	default:
 		color = "cyan" // Tin nhắn người khác
-		formattedSender = fmt.Sprintf("[%s]:", sender) // 👈 Lịch sử đã chạy đúng
+		formattedSender = fmt.Sprintf("[%s]:", sender)
 	}
 
-	// Chuỗi format
+	// 👈 THAY ĐỔI 2: Cập nhật chuỗi format
+	// Chúng ta đưa "color" ra ngoài để nó bao cả sender
 	fmt.Fprintf(ui.ChatView, "[grey]%s [%s]%s[white] %s\n",
 		timestamp,
 		color,           // Màu (green, yellow, cyan)
-		formattedSender, // Tên đã format
+		formattedSender, // Tên đã format, ví dụ "[chi]:" hoặc "[System]"
 		message)         // Nội dung tin nhắn
 		
 	ui.ChatView.ScrollToEnd()
