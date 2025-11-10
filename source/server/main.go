@@ -27,6 +27,9 @@ func main() {
 		portChat = "50052"
 	}
 
+	// ✅ Ghi lại port vào file shared/current_port.txt
+	writeCurrentPort(portChat)
+
 	// ====================== 🔹 TỰ ĐỘNG CHỌN PORT PRESENCE ======================
 	portPresence := findNextFreePort(parsePort(portChat) + 1)
 	fmt.Printf("✅ Sẽ khởi động ChatServer tại :%s và PresenceService tự động chọn :%d\n\n",
@@ -90,7 +93,7 @@ func main() {
 		}
 	}()
 
-	// ====================== 9️⃣ Lắng nghe tín hiệu hệ điều hành để cleanup ======================
+	// ====================== 9️⃣ Cleanup ======================
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
 	<-sigChan
@@ -100,6 +103,20 @@ func main() {
 	fmt.Println("✅ Đã thoát an toàn.")
 }
 
+// 🔧 Ghi port hiện tại vào file chia sẻ
+func writeCurrentPort(port string) {
+	path := "../shared/current_port.txt"
+	if err := os.MkdirAll("../shared", 0755); err != nil {
+		log.Println("⚠️ Không thể tạo thư mục shared:", err)
+		return
+	}
+	if err := os.WriteFile(path, []byte(port), 0644); err != nil {
+		log.Println("⚠️ Không thể ghi file shared/current_port.txt:", err)
+		return
+	}
+	fmt.Println("💾 Đã ghi port hiện tại vào", path)
+}
+
 // parsePort chuyển string sang int
 func parsePort(s string) int {
 	var p int
@@ -107,12 +124,12 @@ func parsePort(s string) int {
 	return p
 }
 
-// findNextFreePort tìm port trống bắt đầu từ portStart
+// findNextFreePort tìm port trống kế tiếp
 func findNextFreePort(portStart int) int {
-	for p := portStart; p < portStart+10; p++ { // thử 10 port kế tiếp
+	for p := portStart; p < portStart+10; p++ {
 		ln, err := net.Listen("tcp", fmt.Sprintf(":%d", p))
 		if err == nil {
-			ln.Close() // port trống
+			ln.Close()
 			return p
 		}
 	}
