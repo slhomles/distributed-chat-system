@@ -5,12 +5,14 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
+
 	// "os"
 	// "strings"
 	// "time"
 
-	"source/client/ui"
 	"source/client/config"
+	"source/client/ui"
 	pb "source/server/proto"
 
 	"google.golang.org/grpc"
@@ -57,11 +59,34 @@ func (c *ChatClient) Close() {
 	}
 }
 
+func parseJoinLeaveMessage(content string) (action string, username string) {
+	// Kiểm tra tin nhắn "join" từ main.go
+	if strings.Contains(content, " đã tham gia phòng ") {
+		parts := strings.Split(content, " đã tham gia phòng ")
+		return "join", parts[0]
+	}
+
+	// Kiểm tra tin nhắn "join" từ command.go
+	if strings.Contains(content, " has joined #") {
+		parts := strings.Split(content, " has joined #")
+		return "join", parts[0]
+	}
+
+	// Kiểm tra tin nhắn "leave" chúng ta vừa thêm ở command.go
+	if strings.Contains(content, " has left #") {
+		parts := strings.Split(content, " has left #")
+		return "leave", parts[0]
+	}
+
+	return "", ""
+}
+
 // ReceiveMessages chạy vòng lặp nhận tin từ stream và cập nhật TUI
 func (c *ChatClient) ReceiveMessages(stream pb.ChatService_ChatStreamClient, tui *ui.ChatUI) {
 	for {
 		in, err := stream.Recv()
 		if err != nil {
+			// ... (code xử lý lỗi giữ nguyên)
 			log.Printf("💤 Stream closed or error: %v", err)
 			tui.App.QueueUpdateDraw(func() {
 				tui.AddMessage("System", fmt.Sprintf("Mất kết nối: %v", err))
@@ -71,28 +96,35 @@ func (c *ChatClient) ReceiveMessages(stream pb.ChatService_ChatStreamClient, tui
 
 		// ❗️ QUAN TRỌNG: Phải dùng QueueUpdateDraw
 		tui.App.QueueUpdateDraw(func() {
-			
-			// ⬇️ THAY THẾ LOGIC CŨ BẰNG switch NÀY ⬇️
-			switch in.UserId {
-			case "System:UserList:Clear":
-				// Server yêu cầu xóa danh sách user
-				tui.UserList.Clear()
-				// Thêm lại tiêu đề phòng
-				tui.UserList.AddItem(fmt.Sprintf("Room: #%s", in.RoomId), "", 0, nil)
 
-			case "System:UserList:Add":
-				// Server yêu cầu thêm 1 user vào danh sách
-				tui.UserList.AddItem(fmt.Sprintf("User: %s", in.Content), "", 0, nil)
+			// ⬇️ === THAY THẾ TOÀN BỘ LOGIC SWITCH CŨ CỦA BẠN === ⬇️
 
-			case "System":
-				// Tin nhắn hệ thống thông thường
-				tui.AddMessage(in.UserId, in.Content)
-				
-			default:
-				// Tin nhắn chat thông thường
-				tui.AddMessage(in.UserId, in.Content)
+			// 1. Luôn in tin nhắn ra chat view (bất kể là gì)
+			// (Hàm này đã có sẵn logic tô màu)
+			tui.AddMessage(in.UserId, in.Content)
+
+			// 2. Phân tích nội dung để tìm "join" hoặc "leave"
+			action, username := parseJoinLeaveMessage(in.Content)
+
+			// 3. Nếu tìm thấy, gọi hàm cập nhật UserList
+			// (Các hàm này nằm trong notify.go)
+			switch action {
+			case "join":
+				tui.NotifyUserJoin(username)
+			case "leave":
+				tui.NotifyUserLeave(username)
 			}
-			// ⬆️ KẾT THÚC THAY ĐỔI ⬆️
+
+			// 4. (Tùy chọn) Vẫn giữ lại logic "System:" cũ của bạn
+			// nếu server của bạn cũng hỗ trợ nó,
+			// nhưng nó không liên quan đến lỗi join/leave này.
+			if in.UserId == "System:UserList:Clear" { //
+				tui.UserList.Clear()
+				tui.UserList.AddItem(fmt.Sprintf("Room: #%s", in.RoomId), "", 0, nil)
+			} else if in.UserId == "System:UserList:Add" { //
+				tui.UserList.AddItem(fmt.Sprintf("User: %s", in.Content), "", 0, nil)
+			}
+			// ⬆️ === KẾT THÚC THAY ĐỔI === ⬆️
 		})
 	}
 }
