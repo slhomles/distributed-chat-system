@@ -10,9 +10,9 @@
 
 | STT | Họ và Tên | MSSV | Email | Đóng góp |
 |-----|-----------|------|-------|----------|
-| 1 | Nguyễn Duy Thành | 20IT001 | thanh@example.com | Client gRPC, NATS integration |
-| 2 | Lê Trung Phúc | 20IT002 | phuc@example.com | Server gRPC, Stream Handler |
-| 3 | Lò Văn Quyền | 20IT003 | quyen@example.com | Database, Redis Presence Service |
+| 1 | Nguyễn Duy Thành | B22DCCN794 | thanhnd.b22cn794@stu.ptit.edu.vn | Client gRPC, NATS integration |
+| 2 | Lê Trung Phúc | B22DCCN627 | phuclt.b22cn627@stu.ptit.edu.vn | Server gRPC, Stream Handler |
+| 3 | Lò Văn Quyền | B22DCCN674 | quyenlv.b22cn674@stu.ptit.edu.vn | Database, Redis Presence Service |
 
 **Tên nhóm:** Nhóm 10 – Lập trình mạng  
 **Chủ đề đã đăng ký:** Hệ thống chat realtime đa server  
@@ -29,16 +29,42 @@ Hệ thống chat realtime được thiết kế với kiến trúc **Client –
 - **Presence Service:** Redis, theo dõi trạng thái online/offline của người dùng.  
 - **Database:** Postgres, lưu lịch sử chat, danh sách phòng, thông tin user.  
 
+
 **Cấu trúc logic tổng quát:**
-
-
 ```
 Client CLI/TUI <--> gRPC ChatServer <--> (NATS / Redis / Postgres)
 ```
 
-**Sơ đồ hệ thống:**
 
-![System Diagram](./statics/diagram.png)
+**Sơ đồ hệ thống:**
+```
+
+                    ┌──────────────────────────────┐
+                    │          Client(s)           │
+                    │         (TUI / CLI)          │
+                    └──────────────┬───────────────┘
+                                   │ gRPC (stream)
+                                   ▼
+         ┌─────────────────────────┬──────────────────────────┐
+         │                                                    │
+┌─────────────────────┐                           ┌─────────────────────┐
+│   Chat Server A     │                           │   Chat Server B     │
+│ (gRPC + NATS client)│                           │ (gRPC + NATS client)│
+│                     │◀── message via NATS ───▶ │                     │
+└────────┬────────────┘                           └────────┬────────────┘
+         │                                                 │
+         ▼                                                 ▼
+ ┌─────────────────┐                               ┌─────────────────┐
+ │ PresenceService │   ◀── Redis heartbeat ───▶   │ Redis Database  │
+ │ (Online status) │                               └─────────────────┘
+ └─────────────────┘
+         │
+         ▼
+ ┌────────────────────┐
+ │ PostgreSQL Database│
+ │ (Lưu lịch sử chat) │
+ └────────────────────┘
+ ```
 
 ---
 
@@ -57,6 +83,13 @@ Client CLI/TUI <--> gRPC ChatServer <--> (NATS / Redis / Postgres)
 
 ---
 
+---
+## 📝 YÊU CẦU 
+Trước khi bắt đầu, hãy đảm bảo bạn đã cài đặt:
+- [Go](https://go.dev/) (phiên bản 1.25.3)
+- [Docker](https://www.docker.com/get-started/)
+---
+
 ## 🚀 HƯỚNG DẪN CHẠY DỰ ÁN
 
 ### 1. Clone repository
@@ -64,28 +97,28 @@ Client CLI/TUI <--> gRPC ChatServer <--> (NATS / Redis / Postgres)
 git clone https://github.com/jnp2018/mid-project-627794674.git
 cd mid-project-627794674
 ```
+### 2. Khởi chạy các dịch vụ
 
-### 2. Chạy server
+```bash
+docker-compose up
+```
+### 3. Chạy server
+
 ```bash
 cd source/server
 go run main.go
-
-# Các lệnh để khởi động server
 ```
 
-### 3. Chạy client
+### 4. Chạy client
 ```bash
 cd source/client
 go run main.go
-
-# Các lệnh để khởi động client
 ```
 
-### 4. Kiểm thử nhanh
+### 5. Kiểm thử nhanh
 ```bash
 Mở 2 client, nhập user khác nhau, cùng room → kiểm tra tin nhắn realtime
-Thử gửi tin nhắn, rời phòng, /quit → kiểm tra presence update
-# Các lệnh test
+Thử gửi tin nhắn, rời phòng, /leave → kiểm tra presence update
 ```
 
 ---
@@ -141,12 +174,11 @@ mid-project-627794674/
 
 ## 🧩 HƯỚNG PHÁT TRIỂN THÊM
 
-> Nêu ý tưởng mở rộng hoặc cải tiến hệ thống.
-
-- [ ] Cải thiện giao diện người dùng
-- [ ] Thêm tính năng xác thực và phân quyền
-- [ ] Tối ưu hóa hiệu suất
-- [ ] Triển khai trên cloud
+- Thêm Load Balancer để phân phối kết nối client giữa nhiều server
+- Thêm tính năng xác thực và phân quyền với người dùng
+- Chia sẻ File & Media 
+- Thêm Dynamic service discovery để tự động thêm/bớt ChatServer
+- Thêm health-check và auto-retry để phát hiện server down, chuyển tiếp client
 
 ---
 
@@ -159,4 +191,8 @@ mid-project-627794674/
 
 ## 📚 TÀI LIỆU THAM KHẢO
 
-> (Nếu có) Liệt kê các tài liệu, API docs, hoặc nguồn tham khảo đã sử dụng.
+> [Introduction to gRPC](https://grpc.io/docs/what-is-grpc/introduction/)
+
+> [A basic tutorial introduction to gRPC in Go](https://grpc.io/docs/languages/go/basics/)
+
+> [Protocol Buffers](https://protobuf.dev/overview/?fbclid=IwY2xjawN-dhFleHRuA2FlbQIxMQBicmlkETF4bkY3TnhyOTBBT0c3bmc1c3J0YwZhcHBfaWQBMAABHnyChF_y3ycpYQOf7N5VNco8gWWZ0XvhXxC-uW1HzFzTtpOdnCA_cItL48cA_aem_kU7stt4tCUMW-G1Na3o4Fw)

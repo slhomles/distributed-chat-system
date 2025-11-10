@@ -1,18 +1,39 @@
 version: '3.8'
 
 services:
+  # Dịch vụ 1: Postgres
   postgres:
-    image: postgres:16        # Phiên bản Postgres mới nhất
+    image: postgres:16
     container_name: my_postgres
     restart: always
     environment:
-      POSTGRES_USER: postgres      # User kết nối
-      POSTGRES_PASSWORD: 1234      # Password
-      POSTGRES_DB: mydb            # Database mặc định
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: mydb
     ports:
-      - "5432:5432"                # Map cổng local sang container
+      - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data  # Lưu dữ liệu persistent
+      - postgres_data:/var/lib/postgresql/data
 
+  # Dịch vụ 2: Redis
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: always # <-- Thêm vào cho nhất quán
+    ports:
+      - "6379:6379"
+    volumes: # <-- Thêm vào để lưu dữ liệu Redis
+      - redis_data:/data
+
+  # Dịch vụ 3: NATS
+  nats:
+    image: nats:2.9-alpine
+    container_name: my_project_nats
+    restart: always # <-- Thêm vào cho nhất quán
+    ports:
+      - "4222:4222"
+
+# 'volumes' phải ở cấp cao nhất (root), ngang hàng với 'services'
 volumes:
   postgres_data:
+  redis_data: # <-- Định nghĩa volume cho redis

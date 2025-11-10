@@ -1,7 +1,4 @@
 # MODULE SERVER
-
-> 📘 *Sinh viên mô tả phần **server** tại đây. Điền đầy đủ theo framework và bài toán của nhóm.*
-
 ---
 
 ## 🎯 MỤC TIÊU
