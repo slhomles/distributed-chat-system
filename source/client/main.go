@@ -59,7 +59,7 @@ func main() {
 
 	// --- 7. Gửi tin nhắn "tham gia phòng" ---
 	err = stream.Send(&pb.ChatRequest{
-		UserId:  "System", // Hoặc userID
+		UserId:  userID, // Hoặc userID
 		RoomId:  roomID,
 		Content: fmt.Sprintf("%s đã tham gia phòng %s", userID, roomID),
 	})

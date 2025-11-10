@@ -26,11 +26,12 @@ func NewChatUI() *ChatUI {
 	chatView := tview.NewTextView().
         SetDynamicColors(true).
         SetRegions(true).
-        SetScrollable(true).
-        SetChangedFunc(func() {
-            app.Draw()
-        })
+        SetScrollable(true)
+        // SetChangedFunc(func() {
+        //     app.Draw()
+        // })
 
+		
     // 2. Gọi các hàm của Box (SetBorder, SetTitle) riêng rẽ
     // Đừng gán kết quả trả về của chúng
     chatView.SetBorder(true)

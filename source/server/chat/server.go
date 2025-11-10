@@ -11,19 +11,35 @@ import (
 	"google.golang.org/grpc"
 )
 
+// ClientStream giữ thông tin về stream và phòng hiện tại của client
+type ClientStream struct {
+	Stream pb.ChatService_ChatStreamServer
+	RoomID string
+}
+
 // ChatServer implements the gRPC ChatService interface
 type ChatServer struct {
 	pb.UnimplementedChatServiceServer
-	ServerID      string                                     // 👈 Thêm dòng này
-	activeClients map[string]pb.ChatService_ChatStreamServer // clientID -> stream
-	mu            sync.RWMutex
+	ServerID string // Giữ nguyên
+
+	// Thay vì "map[string]pb.ChatService_ChatStreamServer"
+	activeClients map[string]ClientStream
+
+	subscribedRooms map[string]bool // Để theo dõi các phòng NATS đã subcribe
+
+	mu sync.RWMutex
 }
 
 // NewChatServer returns a new instance of ChatServer
-func NewChatServer(serverID string) *ChatServer { // 👈 sửa để truyền vào serverID
+func NewChatServer(serverID string) *ChatServer { 
 	return &ChatServer{
-		ServerID:      serverID,
-		activeClients: make(map[string]pb.ChatService_ChatStreamServer),
+		ServerID: serverID,
+
+		// Khởi tạo map với type ClientStream mới
+		activeClients: make(map[string]ClientStream),
+
+		// Khởi tạo map cho subscribedRooms
+		subscribedRooms: make(map[string]bool),
 	}
 }
 
