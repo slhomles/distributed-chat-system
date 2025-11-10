@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
+	pb "source/server/proto"
 )
 
 // ChatUI đại diện cho toàn bộ giao diện TUI
@@ -14,6 +15,7 @@ type ChatUI struct {
 	Layout       *tview.Flex
 	CurrentRoom  string
 	Username     string
+	Stream       pb.ChatService_ChatStreamClient
 }
 
 // NewChatUI khởi tạo bố cục giao diện TUI cơ bản
@@ -65,4 +67,18 @@ func NewChatUI() *ChatUI {
 		CurrentRoom: "general",
 		Username:    "You",
 	}
+}
+// SetStream gán stream gRPC cho UI
+func (ui *ChatUI) SetStream(stream pb.ChatService_ChatStreamClient) {
+	ui.Stream = stream
+}
+
+// SetUsername gán tên người dùng cho UI
+func (ui *ChatUI) SetUsername(username string) {
+	ui.Username = username
+}
+
+// SetCurrentRoom gán phòng hiện tại
+func (ui *ChatUI) SetCurrentRoom(room string) {
+	ui.CurrentRoom = room
 }
