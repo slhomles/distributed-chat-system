@@ -63,7 +63,6 @@ func (c *ChatClient) ReceiveMessages(stream pb.ChatService_ChatStreamClient, tui
 		in, err := stream.Recv()
 		if err != nil {
 			log.Printf("💤 Stream closed or error: %v", err)
-			// Gửi lỗi lên TUI (an toàn từ goroutine)
 			tui.App.QueueUpdateDraw(func() {
 				tui.AddMessage("System", fmt.Sprintf("Mất kết nối: %v", err))
 			})
@@ -71,11 +70,29 @@ func (c *ChatClient) ReceiveMessages(stream pb.ChatService_ChatStreamClient, tui
 		}
 
 		// ❗️ QUAN TRỌNG: Phải dùng QueueUpdateDraw
-		// để cập nhật TUI một cách an toàn từ một goroutine khác
 		tui.App.QueueUpdateDraw(func() {
-			// Sử dụng hàm AddMessage có sẵn của TUI
-			// Hàm này sẽ tự động thêm timestamp và màu sắc
-			tui.AddMessage(in.UserId, in.Content)
+			
+			// ⬇️ THAY THẾ LOGIC CŨ BẰNG switch NÀY ⬇️
+			switch in.UserId {
+			case "System:UserList:Clear":
+				// Server yêu cầu xóa danh sách user
+				tui.UserList.Clear()
+				// Thêm lại tiêu đề phòng
+				tui.UserList.AddItem(fmt.Sprintf("Room: #%s", in.RoomId), "", 0, nil)
+
+			case "System:UserList:Add":
+				// Server yêu cầu thêm 1 user vào danh sách
+				tui.UserList.AddItem(fmt.Sprintf("User: %s", in.Content), "", 0, nil)
+
+			case "System":
+				// Tin nhắn hệ thống thông thường
+				tui.AddMessage(in.UserId, in.Content)
+				
+			default:
+				// Tin nhắn chat thông thường
+				tui.AddMessage(in.UserId, in.Content)
+			}
+			// ⬆️ KẾT THÚC THAY ĐỔI ⬆️
 		})
 	}
 }

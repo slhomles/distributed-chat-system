@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"strings"
+	pb "source/server/proto" // 👈 Đảm bảo bạn đã import proto
 )
 
 // HandleCommand xử lý các lệnh như /join, /leave, /msg
@@ -20,15 +21,35 @@ func (ui *ChatUI) HandleCommand(input string) {
 			return
 		}
 		room := parts[1]
+		if room == ui.CurrentRoom {
+			ui.AddMessage("System", fmt.Sprintf("You are already in room #%s", room))
+			return
+		}
+		
+		// 1. Cập nhật trạng thái local
 		ui.CurrentRoom = room
-		ui.AddMessage("System", fmt.Sprintf("You joined room #%s", room))
-
-		// Cập nhật danh sách room/user
-		ui.UserList.Clear()
+		ui.UserList.Clear() // Xóa danh sách user/room cũ
 		ui.UserList.AddItem(fmt.Sprintf("Room: #%s", room), "", 0, nil)
-		ui.UserList.AddItem("User: Alice", "", 0, nil)
-		ui.UserList.AddItem("User: Bob", "", 0, nil)
+		// (Bạn sẽ cần logic để load user list mới)
 
+		// 2. XÓA CHAT VIEW CŨ
+		ui.ChatView.Clear()
+		ui.AddMessage("System", fmt.Sprintf("Joining room #%s... Loading history...", room))
+
+		// 3. GỬI TIN NHẮN "JOIN" TỚI SERVER
+		// Đây là bước quan trọng để server biết bạn đổi phòng
+		joinReq := &pb.ChatRequest{
+			UserId:  ui.Username,
+			RoomId:  room, // Phòng MỚI
+			Content: fmt.Sprintf("%s has joined #%s", ui.Username, room),
+		}
+
+		if err := ui.Stream.Send(joinReq); err != nil {
+			ui.AddMessage("System", fmt.Sprintf("Error joining room: %v", err))
+		}
+		// Server (stream.go mới) sẽ nhận tin này,
+		// thấy RoomId mới và gửi lại lịch sử chat.
+		
 	case "/leave":
 		if ui.CurrentRoom == "" {
 			ui.AddMessage("System", "You are not in any room.")
@@ -37,6 +58,7 @@ func (ui *ChatUI) HandleCommand(input string) {
 		ui.AddMessage("System", fmt.Sprintf("You left room #%s", ui.CurrentRoom))
 		ui.CurrentRoom = ""
 		ui.UserList.Clear()
+		ui.ChatView.Clear()
 		ui.UserList.AddItem("No active room", "", 0, nil)
 
 	case "/msg":
@@ -46,6 +68,9 @@ func (ui *ChatUI) HandleCommand(input string) {
 		}
 		target := parts[1]
 		msg := strings.Join(parts[2:], " ")
+		
+		// TODO: Logic gửi tin nhắn riêng
+		// Hiện tại, nó chỉ gửi tin nhắn vào phòng chung
 		ui.AddMessage(ui.Username, fmt.Sprintf("[private to %s] %s", target, msg))
 
 	default:
