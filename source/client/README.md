@@ -1,7 +1,5 @@
 # MODULE CLIENT
 
-> 📘 *Sinh viên mô tả phần **client** tại đây. Điền đầy đủ theo framework và bài toán của nhóm.*
-
 ---
 
 ## 🎯 MỤC TIÊU
@@ -36,7 +34,6 @@ cd source/client
 go mod tidy
 
 ### Chạy chương trình sau chi chạy sever/main.go
-```bash
 cd source
 go run client/main.go
 
@@ -53,22 +50,22 @@ DEFAULT_ROOM_ID=room1
 ## 📦 CẤU TRÚC
 ```
 ├── client/
-│   ├── main.go                   # entrypoint cho client
+│   ├── main.go                 # entrypoint cho client
 │   ├── chat/
-│   │   └── chat_client.go        # xử lý kết nối gRPC và stream
+│   │   └── chat_client.go      # xử lý kết nối gRPC và stream
 |   |      
-│   ├── ui/                       # giao diện CLI hoặc GUI 
+│   ├── ui/                     # giao diện CLI hoặc GUI 
 │   │   ├──command.go
 |   |   ├──layout.go
 |   |   ├──messages.go
 |   |   ├──notify.go
 |   |   └──run.go
 │   ├── config/
-│   │   └── config.go             # load cấu hình client
+│   │   └── config.go            # load cấu hình client
 │   └── proto/
 |       ├── chat_grpc.pb.go
 |       ├── chat.pb.go
-│       └── chat.proto            # import để build stub client   
+│       └── chat.proto           # import để build stub client   
 
 ```
 
@@ -79,21 +76,9 @@ DEFAULT_ROOM_ID=room1
 ```bash
 cd source
 go run client/main.go
- 
-LOG HOẠT ĐỘNG MẪU 
-2025/11/11 00:30:01 [✅] Config loaded: &{GRPCServerAddr:localhost:50052 ClientTimeoutSecond:5 DefaultRoomID:room1}    
-Nhập user ID: helo
-Nhập room ID (Enter để dùng mặc định: room1):
-2025/11/11 00:30:07 [✅] Connected to gRPC server at localhost:50052
-2025/11/11 00:30:07 [✅] Chat stream started
-2025/11/11 00:30:11 [✅] Connection closed
 ```
 ---
 ## 📝 GHI CHÚ
 ```
 - Đảm bảo server gRPC đang hoạt động trước khi khởi động client.
-- Mặc định kết nối đến `localhost:8080`
-- Khi thay đổi .proto, chạy lại: 
-```bash 
-protoc --go_out=. --go-grpc_out=. proto/*.proto
-
+- Mặc định kết nối đến server `localhost:50052`

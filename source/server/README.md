@@ -35,19 +35,13 @@ Server là trái tim của hệ thống chat realtime, chịu trách nhiệm:
 ```bash
 go mod tidy
 
-
 # Khởi chạy các dịch vụ nền
-```bash
 cd deployments
 docker-compose up -d
 
-
-
 ### Khởi động server
-```bash
 cd source/server
 go run main.go
-
 ```
 
 Server chạy tại: localhost:50052(mặc định)
@@ -62,8 +56,7 @@ Server chạy tại: localhost:50052(mặc định)
 | ChatService | /SendMessage | Unary (POST) | SendRequest { user_id, room_id, content } | SendResponse { success, message_id, timestamp } |
 |PresenceService | /GetUserServer | Unary (POST) | PresenceRequest { user_id } | PresenceResponse { server_id, is_online } |
 | PresenceService | /ListOnlineUsers | Unary (GET) | ListRequest { room_id? } | ListResponse { users: [user_id], count } |
-| HealthService | /health | HTTP GET | - | { "status": "ok", "uptime": "<seconds>" } |
-> **Lưu ý:** Bổ sung các endpoint của nhóm vào bảng trên.
+
 
 ---
 
@@ -73,7 +66,7 @@ Server chạy tại: localhost:50052(mặc định)
 │   ├── main.go                   # entrypoint cho chat server
 │   ├── chat/
 │   │   ├── server.go             # gRPC server chính
-│   │   ├── stream.go             # quản lý kết nối stream từng client
+│   │   ├── stream.go     
 │   │   ├── message_handler.go    # xử lý tin nhắn gửi/nhận
 │   │   └── storage.go            # lưu lịch sử chat
 │   ├── presence/
@@ -81,69 +74,33 @@ Server chạy tại: localhost:50052(mặc định)
 │   ├── broker/
 │   │   └── nats_client.go        # publish/subscribe NATS
 │   ├── db/
-│   │   └── postgres.go           # lưu dữ liệu user, chat history
+│   │   └── postgres.go           
 │   ├── config/
 │   │   └── config.go             # đọc .env và cấu hình
 │   ├── proto/
 │   │   ├── chat.proto
 │   │   └── presence.proto
 │   └── logger/
-│       └── logger.go             # zap/zerolog
+│       └── logger.go            
 
 
 ```
 
 ## 🧪 TEST
+truy cập tới server
+```
+cd server
 ```
 Mở hai Terminal 
-```bash
-# Terminal 1
+```
+Terminal 1
+go run main.go
+```
+
+
+```
+Terminal 2
 go run main.go 
-# Terminal 2
-go run main.go 
-
-LOG HOẠT ĐỘNG MẪU
-```pgsql
-🟢 Nhập port cho ChatServer (mặc định 50052): 
-✅ Sẽ khởi động ChatServer tại :50052 và PresenceService tự động chọn :50053
-
-2025/11/10 23:42:56 ✅ Đã kết nối PostgreSQL thành công
-2025/11/10 23:42:56 ✅ Migrate các bảng User và Message thành công
-redis: 2025/11/10 23:42:56 redis.go:478: auto mode fallback: maintnotifications disabled due to handshake error: ERR unknown subcommand 'maint_notifications'. Try CLIENT HELP.
-2025/11/10 23:42:56 ✅ [Redis] Kết nối thành công
-2025/11/10 23:42:56 💾 Presence 'server-50052' lưu tại server 'online'
-2025/11/10 23:42:56 ✅ [PresenceService] gRPC chạy tại cổng :50053
-2025/11/10 23:42:56 ✅ [PresenceService] Đang chạy tại :50053
-2025/11/10 23:42:56 [NATS] ✅ Đã kết nối tới: nats://localhost:4222
-2025/11/10 23:42:56 [NATS] ✅ Subscribed room: chat.room1
-2025/11/10 23:42:56 [NATS] ✅ Subscribed room: room1
-2025/11/10 23:42:56 [Server server-50052] Running on port 50052
-2025/11/10 23:42:56 [ChatServer] gRPC started on :50052
-
-🟢 Danh sách user/server đang online:
- - presence:server-50052 → online
-
-```pgsql 
-🟢 Nhập port cho ChatServer (mặc định 50052): 50051
-✅ Sẽ khởi động ChatServer tại :50051 và PresenceService tự động chọn :50054
-
-2025/11/10 23:48:48 ✅ Đã kết nối PostgreSQL thành công
-2025/11/10 23:48:48 ✅ Migrate các bảng User và Message thành công
-redis: 2025/11/10 23:48:48 redis.go:478: auto mode fallback: maintnotifications disabled due to handshake error: ERR unknown subcommand 'maint_notifications'. Try CLIENT HELP.
-2025/11/10 23:48:48 ✅ [Redis] Kết nối thành công
-2025/11/10 23:48:48 💾 Presence 'server-50051' lưu tại server 'online'
-2025/11/10 23:48:48 ✅ [PresenceService] gRPC chạy tại cổng :50054
-2025/11/10 23:48:48 ✅ [PresenceService] Đang chạy tại :50054
-2025/11/10 23:48:48 [NATS] ✅ Đã kết nối tới: nats://localhost:4222
-2025/11/10 23:48:48 [NATS] ✅ Subscribed room: chat.room1  
-2025/11/10 23:48:48 [NATS] ✅ Subscribed room: room1       
-2025/11/10 23:48:48 [Server server-50051] Running on port 50051
-2025/11/10 23:48:48 [ChatServer] gRPC started on :50051    
-
-🟢 Danh sách user/server đang online:
- - presence:server-50051 → online
- - presence:server-50052 → online
-
 
 ```
 
@@ -151,8 +108,5 @@ redis: 2025/11/10 23:48:48 redis.go:478: auto mode fallback: maintnotifications 
 
 - Port mặc định: **50052**
 - Redis TTL mặc định: 10s (heartbeat mỗi 5s)
-- Có thể thay đổi trong file `.env` hoặc config
-- Khi thay đổi .proto, chạy lệnh:
-```bash
-protoc --go_out=. --go-grpc_out=. proto/*.proto
-```
+
+

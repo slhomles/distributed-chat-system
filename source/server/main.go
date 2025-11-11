@@ -109,7 +109,7 @@ func main() {
 
 // Ghi port thật vào file client/.env
 func updateClientEnv(port string) {
-	filePath := "../client/.env"
+	filePath := "./client/.env"
 	content := fmt.Sprintf(
 		"GRPC_SERVER_ADDR=localhost:%s\nCLIENT_TIMEOUT_SECONDS=5\nDEFAULT_ROOM_ID=room1\n",
 		port,

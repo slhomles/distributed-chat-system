@@ -129,44 +129,120 @@ Thử gửi tin nhắn, rời phòng, /leave → kiểm tra presence update
 |----------|----------|--------|-------|--------|
 | `/ChatServer` |  gRPC | GET | Bidirectional stream | `ChatRequest {user_id, room_id, content}` |`ChatResponse {user_id, room_id, content, timestamp}` |
 | `/compPresenceServiceute` | gRPC | Query user online status | `{"task":"sum","payload":[1,2,3]}` | `{"result":6}` |
+| `/NATS Broker` | NATS (Pub/Sub) | Broadcast tin nhắn đến tất cả các server đang subscribe phòng đó. | PUBLISH("chat.<roomID>", message) | SUBSCRIBE("chat.<roomID>") (Nhận message qua callback) |
+| `/Redis` | RESP (Redis Protocol)  | Lưu trữ trạng thái online (presence) của server và user với TTL (Time-To-Live). | SET(key, val, TTL), EXPIRE(key, TTL) | GET(key) (Trả về Server ID) |
+| `/PostgreSQL` | Postgres Wire Protocol  | Lưu trữ và truy vấn lịch sử tin nhắn. | INSERT INTO messages... (Lưu tin nhắn) | SELECT * FROM messages... (Tải lịch sử)) |
 
 ---
 
 ## 📊 KẾT QUẢ THỰC NGHIỆM
 
-> Đưa ảnh chụp kết quả hoặc mô tả log chạy thử.
+### Server
 
-![Demo Result](./statics/result.png)
+![Demo Result server](./statics/server.png)
+
+
+
+###  Client
+
+![Demo Result client](./statics/chatView.png)
+
 
 ---
 
 ## 🧩 CẤU TRÚC DỰ ÁN
 ```
 mid-project-627794674/
-├── README.md
-├── statics/
-│   ├── diagram.png
-│   └── result.png
-├── source/
-│   ├── client/
-│   │   ├── main.go
-│   │   ├── chat_client.go
-│   │   ├── config/
-│   │   │   └── config.go
-│   │   └── proto/chat.proto
-│   ├── server/
-│   │   ├── main.go
-│   │   ├── chat/
-│   │   ├── broker/
-│   │   ├── presence/
-│   │   ├── db/
-│   │   ├── config/
-│   │   └── proto/
-│   └── common/
-├── deployments/
-│   ├── docker-compose.yml
-│   └── configs/
-└── go.mod
+                │   CONTRIBUTING.md
+                │   INSTRUCTION.md
+                │   README.md
+                │
+                ├───source
+                │   │   .gitignore
+                │   │   go.mod
+                │   │   go.sum
+                │   │
+                │   ├───client
+                │   │   │   .env
+                │   │   │   main.go
+                │   │   │   README.md
+                │   │   │
+                │   │   ├───chat
+                │   │   │       chat_client.go
+                │   │   │
+                │   │   ├───config
+                │   │   │       config.go
+                │   │   │
+                │   │   ├───proto
+                │   │   │       chat.pb.go
+                │   │   │       chat.proto
+                │   │   │       chat_grpc.pb.go
+                │   │   │
+                │   │   ├───source
+                │   │   │   └───server
+                │   │   │       └───proto
+                │   │   └───ui
+                │   │           command.go
+                │   │           layout.go
+                │   │           message.go
+                │   │           notify.go
+                │   │           run.go
+                │   │
+                │   ├───common
+                │   │   ├───models
+                │   │   │       message.go
+                │   │   │
+                │   │   ├───proto
+                │   │   │       build.sh
+                │   │   │
+                │   │   └───utils
+                │   │           helper.go
+                │   │
+                │   ├───deployments
+                │   │   │   docker-compose.yml
+                │   │   │   Dockerfile.client
+                │   │   │   Dockerfile.server
+                │   │   │
+                │   │   └───configs
+                │   │           nats.conf
+                │   │           postgres-init.sql
+                │   │
+                │   └───server
+                │       │   main.go
+                │       │   README.md
+                │       │
+                │       ├───broker
+                │       │       nats_client.go
+                │       │
+                │       ├───chat
+                │       │       message_handler.go
+                │       │       server.go
+                │       │       storage.go
+                │       │       stream.go
+                │       │
+                │       ├───config
+                │       │       config.go
+                │       │
+                │       ├───db
+                │       │       postgres.go
+                │       │
+                │       ├───presence
+                │       │       redis_store.go
+                │       │
+                │       ├───proto
+                │       │       chat.pb.go
+                │       │       chat.proto
+                │       │       chat_grpc.pb.go
+                │       │       presence.pb.go
+                │       │       presence.proto
+                │       │       presence_grpc.pb.go
+                │       │
+                │       └───source
+                │           └───server
+                │               └───proto
+                └───statics
+                        chatView.png
+                        server.png
 
 ```
 

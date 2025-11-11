@@ -41,9 +41,9 @@ go.work.sum
 # ==========================
 # Proto and Generated files
 # ==========================
-*.pb.go
-*.pb.gw.go
-*.pb.validate.go
+# *.pb.go
+# *.pb.gw.go
+# *.pb.validate.go
 *.swagger.json
 *.swagger.yaml
 .history/
