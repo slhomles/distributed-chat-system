@@ -2,35 +2,37 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
 // AddMessage hiển thị tin nhắn vào khung chat (có màu, timestamp)
 func (ui *ChatUI) AddMessage(sender, message string) {
+	sender = strings.TrimSpace(sender)
 	timestamp := time.Now().Format("15:04:05")
-
-	var color string
-	var formattedSender string // 👈 THAY ĐỔI 1: Biến mới
+	
+	// ⬇️ === SỬA LỖI V4: DÙNG KÝ TỰ KHÔNG XUNG ĐỘT (<>) === ⬇️
+	var formattedSender string 
 
 	switch sender {
 	case ui.Username:
-		color = "green" // Tin nhắn của bạn
-		formattedSender = fmt.Sprintf("[%s]:", sender)
+		// Dùng < > thay vì [ ]
+		formattedSender = fmt.Sprintf("[green]<%s>:[-]", sender) 
 	case "System":
-		color = "yellow" // Tin nhắn hệ thống
-		formattedSender = fmt.Sprintf("[%s]", sender) // 👈 Không có dấu hai chấm
+		// Dùng < > thay vì [ ]
+		formattedSender = fmt.Sprintf("[yellow]<%s>[-]", sender)
 	default:
-		color = "cyan" // Tin nhắn người khác
-		formattedSender = fmt.Sprintf("[%s]:", sender)
+		// Dùng < > thay vì [ ]
+		formattedSender = fmt.Sprintf("[cyan]<%s>:[-]", sender)
 	}
+	// ⬆️ === KẾT THÚC SỬA LỖI === ⬆️
 
-	// 👈 THAY ĐỔI 2: Cập nhật chuỗi format
-	// Chúng ta đưa "color" ra ngoài để nó bao cả sender
-	fmt.Fprintf(ui.ChatView, "[grey]%s [%s]%s[white] %s\n",
+
+	// Chúng ta không cần biến "color" nữa
+	fmt.Fprintf(ui.ChatView, "[grey]%s %s[white] %s\n",
 		timestamp,
-		color,           // Màu (green, yellow, cyan)
-		formattedSender, // Tên đã format, ví dụ "[chi]:" hoặc "[System]"
-		message)         // Nội dung tin nhắn
-		
+		formattedSender, // Biến này BÂY GIỜ đã chứa cả màu và tên
+		message)         
+
 	ui.ChatView.ScrollToEnd()
 }
