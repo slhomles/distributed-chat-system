@@ -15,21 +15,11 @@ import (
 )
 
 func main() {
-	// --- 1️⃣ Load config ---
+	// --- 1️⃣ Load config từ client/.env (server đã ghi port thực tế vào đây) ---
 	cfg := config.LoadConfig()
+	fmt.Printf("✅ Config loaded: %+v\n", cfg)
 
-	// --- 2️⃣ Đọc port động từ shared/current_port.txt ---
-	if data, err := os.ReadFile("shared/current_port.txt"); err == nil {
-		port := strings.TrimSpace(string(data))
-		if port != "" {
-			cfg.GRPCServerAddr = fmt.Sprintf("localhost:%s", port)
-			fmt.Println("🔁 Đã đọc port động từ shared/current_port.txt:", cfg.GRPCServerAddr)
-		}
-	} else {
-		fmt.Println("⚠️ Không đọc được shared/current_port.txt, dùng port mặc định từ .env")
-	}
-
-	// --- 3️⃣ Nhập user info ---
+	// --- 2️⃣ Nhập thông tin người dùng ---
 	reader := bufio.NewReader(os.Stdin)
 	fmt.Print("Nhập user ID: ")
 	userID, _ := reader.ReadString('\n')
@@ -41,14 +31,17 @@ func main() {
 	if roomID == "" {
 		roomID = cfg.DefaultRoomID
 	}
-	// --- 3. Tạo ChatClient & Kết nối gRPC ---
+
+	// --- 3️⃣ Tạo ChatClient & Kết nối gRPC ---
 	chatClient := &chat.ChatClient{Config: cfg}
 	if err := chatClient.Connect(); err != nil {
-		log.Fatalf("❌ Cannot connect: %v", err)
+		log.Fatalf("❌ Cannot connect to gRPC server (%s): %v", cfg.GRPCServerAddr, err)
 	}
 	defer chatClient.Close()
 
-	// --- 4. Bắt đầu Stream ---
+	fmt.Printf("✅ Connected to gRPC server at %s\n", cfg.GRPCServerAddr)
+
+	// --- 4️⃣ Bắt đầu stream ---
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -57,31 +50,30 @@ func main() {
 		log.Fatalf("❌ Cannot start stream: %v", err)
 	}
 
-	// --- 5. Tạo TUI và liên kết ---
+	// --- 5️⃣ Tạo TUI và liên kết ---
 	tui := ui.NewChatUI()
-	tui.SetStream(stream)      // Gán stream cho TUI
-	tui.SetUsername(userID)    // Gán username cho TUI
-	tui.SetCurrentRoom(roomID) // Gán room cho TUI
-	// Hiển thị phòng và user (You) ngay lập tức
+	tui.SetStream(stream)
+	tui.SetUsername(userID)
+	tui.SetCurrentRoom(roomID)
+
+	// Hiển thị thông tin user và phòng ngay khi mở giao diện
 	tui.UserList.AddItem(fmt.Sprintf("Room: #%s", roomID), "", 0, nil)
 	tui.UserList.AddItem(fmt.Sprintf("User: %s (You)", userID), "", 0, nil)
-	// --- 6. Chạy Goroutine nhận tin nhắn ---
-	// Goroutine này sẽ nhận tin từ gRPC và gọi tui.AddMessage
+
+	// --- 6️⃣ Goroutine nhận tin nhắn từ server ---
 	go chatClient.ReceiveMessages(stream, tui)
 
-	// --- 7. Gửi tin nhắn "tham gia phòng" ---
+	// --- 7️⃣ Gửi tin nhắn hệ thống khi tham gia phòng ---
 	err = stream.Send(&pb.ChatRequest{
-		UserId:  userID, // Hoặc userID
+		UserId:  userID,
 		RoomId:  roomID,
 		Content: fmt.Sprintf("%s đã tham gia phòng %s", userID, roomID),
 	})
-
 	if err != nil {
 		log.Fatalf("❌ Lỗi gửi tin nhắn join: %v", err)
 	}
 
-	// --- 8. Chạy TUI (Đây là vòng lặp chính) ---
-	// tui.Run() sẽ block cho đến khi người dùng thoát
+	// --- 8️⃣ Chạy giao diện chính (vòng lặp TUI) ---
 	if err := tui.Run(); err != nil {
 		log.Fatalf("Lỗi khi chạy giao diện: %v", err)
 	}

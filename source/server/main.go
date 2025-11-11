@@ -27,8 +27,8 @@ func main() {
 		portChat = "50052"
 	}
 
-	// ✅ Ghi lại port vào file shared/current_port.txt
-	writeCurrentPort(portChat)
+	// ✅ Ghi lại port thật vào client/.env
+	updateClientEnv(portChat)
 
 	// ====================== 🔹 TỰ ĐỘNG CHỌN PORT PRESENCE ======================
 	portPresence := findNextFreePort(parsePort(portChat) + 1)
@@ -103,18 +103,23 @@ func main() {
 	fmt.Println("✅ Đã thoát an toàn.")
 }
 
-// 🔧 Ghi port hiện tại vào file chia sẻ
-func writeCurrentPort(port string) {
-	path := "../shared/current_port.txt"
-	if err := os.MkdirAll("../shared", 0755); err != nil {
-		log.Println("⚠️ Không thể tạo thư mục shared:", err)
+// ============================================================
+// 🔧 HÀM PHỤ
+// ============================================================
+
+// Ghi port thật vào file client/.env
+func updateClientEnv(port string) {
+	filePath := "../client/.env"
+	content := fmt.Sprintf(
+		"GRPC_SERVER_ADDR=localhost:%s\nCLIENT_TIMEOUT_SECONDS=5\nDEFAULT_ROOM_ID=room1\n",
+		port,
+	)
+	err := os.WriteFile(filePath, []byte(content), 0644)
+	if err != nil {
+		fmt.Println("⚠️ Không thể ghi client/.env:", err)
 		return
 	}
-	if err := os.WriteFile(path, []byte(port), 0644); err != nil {
-		log.Println("⚠️ Không thể ghi file shared/current_port.txt:", err)
-		return
-	}
-	fmt.Println("💾 Đã ghi port hiện tại vào", path)
+	fmt.Printf("💾 Đã cập nhật client/.env với port %s\n", port)
 }
 
 // parsePort chuyển string sang int
